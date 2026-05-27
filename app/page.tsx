@@ -1,22 +1,23 @@
-import Link from "next/link";
+import Image from "next/image"
+import Link from "next/link"
 import {
   CalendarDaysIcon,
   GemIcon,
   HeartPulseIcon,
   PartyPopperIcon,
-} from "lucide-react";
+} from "lucide-react"
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { buttonVariants } from "@/components/ui/button"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@/components/ui/card"
 import {
   Empty,
   EmptyContent,
@@ -24,7 +25,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty";
+} from "@/components/ui/empty"
 import {
   BETTING_MONTHS_LABEL,
   CALENDAR_MONTHS,
@@ -32,45 +33,87 @@ import {
   WEEKDAY_LABELS,
   formatPredictionDate,
   getMonthFirstWeekdayOffset,
-} from "@/lib/constants";
-import { listPredictions, type Prediction } from "@/lib/predictions";
+} from "@/lib/constants"
+import { listPredictions, type Prediction } from "@/lib/predictions"
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const runtime = "nodejs"
+export const dynamic = "force-dynamic"
 
 type HomePageProps = {
   searchParams: Promise<{
-    apuesta?: string;
-  }>;
-};
+    apuesta?: string
+  }>
+}
+
+const HERO_PHOTOS = [
+  {
+    alt: "Foto de Julio",
+    className:
+      "relative ml-auto aspect-square w-52 overflow-hidden rounded-full border-4 border-white/90 bg-white shadow-2xl shadow-black/10 ring-1 ring-black/5 sm:w-60 lg:w-64",
+    priority: true,
+    sizes: "(min-width: 1024px) 256px, (min-width: 640px) 240px, 208px",
+    src: "/Julio3.png",
+  },
+  {
+    alt: "",
+    className:
+      "absolute -left-1 top-6 aspect-square w-20 overflow-hidden rounded-full border-4 border-white/90 bg-white shadow-lg shadow-black/10 sm:w-24 lg:w-28",
+    priority: false,
+    sizes: "(min-width: 1024px) 112px, (min-width: 640px) 96px, 80px",
+    src: "/Julio2.png",
+  },
+  {
+    alt: "",
+    className:
+      "absolute -bottom-3 right-3 aspect-square w-24 overflow-hidden rounded-full border-4 border-white/90 bg-white shadow-lg shadow-black/10 sm:w-28 lg:w-32",
+    priority: false,
+    sizes: "(min-width: 1024px) 128px, (min-width: 640px) 112px, 96px",
+    src: "/Julio5.png",
+  },
+] as const
+
+const JULIO_GALLERY = [
+  {
+    className: "h-56 sm:h-64",
+    src: "/Julio1.png",
+  },
+  {
+    className: "h-72 sm:h-80",
+    src: "/Julio4.png",
+  },
+  {
+    className: "h-64 sm:h-72",
+    src: "/Julio6.png",
+  },
+] as const
 
 function groupPredictionsByDay(predictions: Prediction[]) {
-  const grouped = new Map<string, Prediction[]>();
+  const grouped = new Map<string, Prediction[]>()
 
   for (const prediction of predictions) {
-    const current = grouped.get(prediction.predictionDate) ?? [];
-    current.push(prediction);
-    grouped.set(prediction.predictionDate, current);
+    const current = grouped.get(prediction.predictionDate) ?? []
+    current.push(prediction)
+    grouped.set(prediction.predictionDate, current)
   }
 
-  return grouped;
+  return grouped
 }
 
 function MonthCalendar({
   month,
   predictionsByDay,
 }: {
-  month: CalendarMonth;
-  predictionsByDay: Map<string, Prediction[]>;
+  month: CalendarMonth
+  predictionsByDay: Map<string, Prediction[]>
 }) {
-  const displayOnlyLastWeek = month.key === "2026-05";
-  const visibleDays = displayOnlyLastWeek ? month.days.slice(-7) : month.days;
+  const displayOnlyLastWeek = month.key === "2026-05"
+  const visibleDays = displayOnlyLastWeek ? month.days.slice(-7) : month.days
   const leadingSlots = displayOnlyLastWeek
     ? 0
-    : getMonthFirstWeekdayOffset(month.year, month.monthIndex);
+    : getMonthFirstWeekdayOffset(month.year, month.monthIndex)
 
   return (
-    <div className="flex min-w-190 flex-col gap-2">
+    <div className="flex min-w-[760px] flex-col gap-2">
       <Badge variant="outline" className="w-fit">
         {month.label}
       </Badge>
@@ -78,7 +121,7 @@ function MonthCalendar({
         {WEEKDAY_LABELS.map((day) => (
           <div
             key={`${month.key}-${day}`}
-            className="rounded-xl bg-muted px-3 py-2 text-center text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground"
+            className="rounded-xl bg-secondary px-3 py-2 text-center text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground"
           >
             {day}
           </div>
@@ -93,7 +136,7 @@ function MonthCalendar({
           />
         ))}
         {visibleDays.map((day) => {
-          const entries = predictionsByDay.get(day.iso) ?? [];
+          const entries = predictionsByDay.get(day.iso) ?? []
 
           return (
             <Card
@@ -114,7 +157,7 @@ function MonthCalendar({
                   <div className="flex flex-wrap gap-2">
                     {entries.map((prediction) => (
                       <div
-                        className="flex items-center flex-row gap-2"
+                        className="flex items-center gap-2"
                         key={prediction.id}
                       >
                         <Avatar
@@ -129,45 +172,63 @@ function MonthCalendar({
                           ) : null}
                           <AvatarFallback>{prediction.initial}</AvatarFallback>
                         </Avatar>
-                        <span> {prediction.name}</span>
+                        <span>{prediction.name}</span>
                       </div>
                     ))}
                   </div>
                 ) : null}
               </CardContent>
             </Card>
-          );
+          )
         })}
       </div>
     </div>
-  );
+  )
 }
 
 export default async function Home({ searchParams }: HomePageProps) {
-  const predictions = listPredictions();
-  const query = await searchParams;
-  const predictionsByDay = groupPredictionsByDay(predictions);
-  const latestPredictions = [...predictions].slice(0, 8);
+  const predictions = listPredictions()
+  const query = await searchParams
+  const predictionsByDay = groupPredictionsByDay(predictions)
+  const latestPredictions = [...predictions].slice(0, 8)
 
   return (
     <div className="min-h-screen">
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 lg:gap-8 lg:py-10">
         <section>
           <Card className="border border-border/70 bg-card/90 shadow-2xl shadow-amber-950/5 backdrop-blur">
-            <CardHeader className="gap-4">
-              <Badge variant="secondary" className="w-fit">
-                Prode familiar oficial
-              </Badge>
-              <div className="flex flex-col gap-3">
-                <CardTitle className="text-4xl sm:text-5xl">
-                  La Piedra de Julio
-                </CardTitle>
-                <CardDescription className="max-w-2xl text-base leading-relaxed sm:text-lg">
-                  Julio ya hizo la parte importante y se recuperó llevando la piedra a su vejiga. Ahora falta
-                  el final de temporada: adivinar en que dia entre mayo y junio
-                  de 2026 decide despedir la piedra con toda la dignidad
-                  posible.
-                </CardDescription>
+            <CardHeader className="gap-6 lg:grid lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+              <div className="flex flex-col gap-4">
+                <Badge variant="secondary" className="w-fit">
+                  Prode familiar oficial
+                </Badge>
+                <div className="flex flex-col gap-3">
+                  <CardTitle className="text-4xl sm:text-5xl">
+                    La Piedra de Julio
+                  </CardTitle>
+                  <CardDescription className="max-w-2xl text-base leading-relaxed sm:text-lg">
+                    Julio ya hizo la parte importante y se recupero llevando la
+                    piedra a su vejiga. Ahora falta el final de temporada:
+                    adivinar en que dia entre mayo y junio de 2026 decide
+                    despedir la piedra con toda la dignidad posible.
+                  </CardDescription>
+                </div>
+              </div>
+
+              <div className="relative mx-auto w-full max-w-[320px] pb-6 lg:mx-0 lg:max-w-[360px]">
+                {HERO_PHOTOS.map((photo) => (
+                  <div key={photo.src} className={photo.className}>
+                    <Image
+                      src={photo.src}
+                      alt={photo.alt}
+                      fill
+                      aria-hidden={photo.alt ? undefined : true}
+                      className="object-cover"
+                      priority={photo.priority}
+                      sizes={photo.sizes}
+                    />
+                  </div>
+                ))}
               </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -211,6 +272,27 @@ export default async function Home({ searchParams }: HomePageProps) {
               </div>
             </CardContent>
           </Card>
+        </section>
+
+        <section>
+          <div className="grid gap-4 md:grid-cols-[0.92fr_1.06fr_0.96fr]">
+            {JULIO_GALLERY.map((photo) => (
+              <div
+                key={photo.src}
+                className={`relative overflow-hidden rounded-[2rem] border border-border/70 bg-card/80 shadow-xl shadow-black/[0.04] ${photo.className}`}
+              >
+                <Image
+                  src={photo.src}
+                  alt=""
+                  fill
+                  aria-hidden
+                  className="object-cover"
+                  sizes="(min-width: 1024px) 30vw, (min-width: 768px) 33vw, 100vw"
+                />
+                <div className="absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-black/20 via-black/5 to-transparent" />
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
@@ -293,18 +375,16 @@ export default async function Home({ searchParams }: HomePageProps) {
               </div>
               <div className="flex items-start gap-3 rounded-xl border border-border/70 bg-background/90 px-3 py-3">
                 <PartyPopperIcon className="mt-0.5" />
-                <p>El que gana se lleva una vela aromática Belie.</p>
+                <p>El que gana se lleva una vela aromatica Belie.</p>
               </div>
               <div className="flex items-start gap-3 rounded-xl border border-border/70 bg-background/90 px-3 py-3">
                 <GemIcon className="mt-0.5" />
-                <p>
-                  Si se quiere se puede apostar $1000 tambien como simbólico.
-                </p>
+                <p>Si se quiere se puede apostar $1000 tambien como simbolico.</p>
               </div>
             </CardContent>
           </Card>
         </section>
       </main>
     </div>
-  );
+  )
 }
