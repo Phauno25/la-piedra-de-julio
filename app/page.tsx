@@ -1,6 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import {
+  ArrowRightLeftIcon,
   CalendarDaysIcon,
   GemIcon,
   HeartPulseIcon,
@@ -256,19 +257,25 @@ export default async function Home({ searchParams }: HomePageProps) {
                 Calendario del prode
               </CardTitle>
               <CardDescription className="text-base leading-relaxed">
-                Cada avatar vive dentro del dia elegido. Si todavia no cargaste
-                una foto, mostramos la inicial del nombre.
+                Acá podemos ver las apuestas de la familia, veras el icono y nombre de cada persona
+                en el día que han pronosticado la expulsión de la piedra.
               </CardDescription>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
-              <div className="flex flex-col gap-6">
-                {CALENDAR_MONTHS.map((month) => (
-                  <MonthCalendar
-                    key={month.key}
-                    month={month}
-                    predictionsByDay={predictionsByDay}
-                  />
-                ))}
+            <CardContent className="pt-0">
+              <div className="animate-pulse mb-3 flex items-center gap-2 rounded-full border border-border/70 bg-secondary/55 px-3 py-2 text-xs font-medium text-secondary-foreground sm:hidden">
+                <ArrowRightLeftIcon className="size-3.5 shrink-0" />
+                <span>Desliza el calendario hacia los lados para verlo completo.</span>
+              </div>
+              <div className="calendar-scroll overflow-x-auto pb-2">
+                <div className="flex flex-col gap-6">
+                  {CALENDAR_MONTHS.map((month) => (
+                    <MonthCalendar
+                      key={month.key}
+                      month={month}
+                      predictionsByDay={predictionsByDay}
+                    />
+                  ))}
+                </div>
               </div>
             </CardContent>
           </Card>

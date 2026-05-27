@@ -2,7 +2,7 @@ import Link from "next/link"
 import { LockKeyholeIcon, ShieldCheckIcon } from "lucide-react"
 
 import { AdminLoginForm } from "@/components/admin-login-form"
-import { AvatarSourceForm } from "@/components/avatar-source-form"
+import { PredictionAdminForm } from "@/components/prediction-admin-form"
 import {
   Avatar,
   AvatarFallback,
@@ -47,10 +47,10 @@ export default async function AdminPage() {
             <Badge variant="secondary" className="w-fit">
               Panel privado
             </Badge>
-            <CardTitle className="text-3xl">Admin de avatares</CardTitle>
+            <CardTitle className="text-3xl">Admin del prode</CardTitle>
             <CardDescription className="text-base leading-relaxed">
-              Desde aca podes asignar o limpiar la URL `src` de cada avatar.
-              La portada toma el cambio cuando guardas.
+              Desde aca podes corregir nombres, fechas, avatares y borrar
+              apuestas. La portada toma el cambio cuando guardas.
             </CardDescription>
           </CardHeader>
           <CardFooter className="justify-between gap-3">
@@ -91,7 +91,7 @@ export default async function AdminPage() {
             <CardHeader>
               <CardTitle className="text-2xl">Ingresar al panel</CardTitle>
               <CardDescription>
-                Usa la contrasena local del admin para editar los avatares.
+                Usa la contrasena local del admin para editar las apuestas.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -131,9 +131,10 @@ export default async function AdminPage() {
 
             <Card className="border border-border/70 bg-card/90">
               <CardHeader>
-                <CardTitle className="text-2xl">Editar avatares</CardTitle>
+                <CardTitle className="text-2xl">Editar apuestas</CardTitle>
                 <CardDescription>
-                  Deja el campo vacio si quieres volver a la inicial del nombre.
+                  Podes corregir la fecha, el nombre, el avatar o eliminar una
+                  apuesta completa.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -167,8 +168,11 @@ export default async function AdminPage() {
                           </Badge>
                         </div>
                         <div className="mt-4">
-                          <AvatarSourceForm
+                          <PredictionAdminForm
                             betId={prediction.id}
+                            currentName={prediction.name}
+                            currentEmail={prediction.email}
+                            currentPredictionDate={prediction.predictionDate}
                             currentSrc={prediction.avatarSrc}
                           />
                         </div>
@@ -184,7 +188,7 @@ export default async function AdminPage() {
                       <EmptyTitle>No hay apuestas todavia</EmptyTitle>
                       <EmptyDescription>
                         Cuando alguien cargue el formulario publico, aparecera
-                        aca para que le asignes un avatar.
+                        aca para que la puedas corregir o asignarle un avatar.
                       </EmptyDescription>
                     </EmptyHeader>
                   </Empty>

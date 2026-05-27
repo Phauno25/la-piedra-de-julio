@@ -17,6 +17,13 @@ type SavePredictionInput = {
   predictionDate: string
 }
 
+type UpdatePredictionInput = {
+  id: number
+  name: string
+  predictionDate: string
+  avatarSrc: string | null
+}
+
 function toPrediction(row: PredictionRow): Prediction {
   return {
     id: row.id,
@@ -57,11 +64,18 @@ const savePredictionStatement = db.prepare(`
     updated_at = excluded.updated_at
 `)
 
-const updateAvatarStatement = db.prepare(`
+const updatePredictionStatement = db.prepare(`
   UPDATE predictions
-  SET avatar_src = @avatarSrc,
+  SET name = @name,
+      prediction_date = @predictionDate,
+      avatar_src = @avatarSrc,
       updated_at = @updatedAt
   WHERE id = @id
+`)
+
+const deletePredictionStatement = db.prepare(`
+  DELETE FROM predictions
+  WHERE id = ?
 `)
 
 export function listPredictions() {
@@ -89,14 +103,29 @@ export function savePrediction(input: SavePredictionInput) {
   return toPrediction(saved)
 }
 
-export function updatePredictionAvatar(id: number, avatarSrc: string | null) {
-  updateAvatarStatement.run({
-    id,
-    avatarSrc,
+export function updatePrediction(input: UpdatePredictionInput) {
+  updatePredictionStatement.run({
+    ...input,
     updatedAt: new Date().toISOString(),
   })
 
-  const updated = findPredictionByIdStatement.get(id) as PredictionRow | undefined
+  const updated = findPredictionByIdStatement.get(input.id) as
+    | PredictionRow
+    | undefined
 
   return updated ? toPrediction(updated) : null
+}
+
+export function deletePrediction(id: number) {
+  const existing = findPredictionByIdStatement.get(id) as
+    | PredictionRow
+    | undefined
+
+  if (!existing) {
+    return null
+  }
+
+  deletePredictionStatement.run(id)
+
+  return toPrediction(existing)
 }

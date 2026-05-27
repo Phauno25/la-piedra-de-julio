@@ -17,39 +17,55 @@ import {
   getPredictionDateConstraints,
   isSupportedPredictionDate,
 } from "@/lib/constants"
-import { savePrediction, updatePredictionAvatar } from "@/lib/predictions"
+import {
+  deletePrediction,
+  savePrediction,
+  updatePrediction,
+} from "@/lib/predictions"
+
+const nameSchema = z
+  .string()
+  .trim()
+  .min(2, "Escribe un nombre de al menos 2 caracteres.")
+  .max(40, "Usa un nombre mas corto.")
+
+const predictionDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, {
+  message: "Elige una fecha valida.",
+})
+
+const avatarSourceSchema = z
+  .string()
+  .trim()
+  .max(500, "La URL es demasiado larga.")
+  .refine(
+    (value) => value === "" || /^https?:\/\/\S+$/i.test(value),
+    "Usa una URL completa que empiece con http o https."
+  )
 
 const betSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Escribe un nombre de al menos 2 caracteres.")
-    .max(40, "Usa un nombre mas corto."),
+  name: nameSchema,
   email: z
     .string()
     .trim()
     .email("Ingresa un email valido.")
     .max(120, "Usa un email mas corto.")
     .transform((value) => value.toLowerCase()),
-  predictionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, {
-    message: "Elige una fecha valida.",
-  }),
+  predictionDate: predictionDateSchema,
 })
 
 const adminLoginSchema = z.object({
   password: z.string().trim().min(1, "Ingresa la contrasena del panel."),
 })
 
-const avatarSchema = z.object({
+const adminPredictionSchema = z.object({
   betId: z.coerce.number().int().positive(),
-  src: z
-    .string()
-    .trim()
-    .max(500, "La URL es demasiado larga.")
-    .refine(
-      (value) => value === "" || /^https?:\/\/\S+$/i.test(value),
-      "Usa una URL completa que empiece con http o https."
-    ),
+  name: nameSchema,
+  predictionDate: predictionDateSchema,
+  src: avatarSourceSchema,
+})
+
+const predictionDeleteSchema = z.object({
+  betId: z.coerce.number().int().positive(),
 })
 
 export async function submitBetAction(
@@ -149,29 +165,43 @@ export async function clearAdminSessionAction() {
   redirect("/admin")
 }
 
-export async function updateAvatarAction(
+export async function updatePredictionAction(
   _previousState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
   await requireAdminSession()
 
-  const parsed = avatarSchema.safeParse({
+  const parsed = adminPredictionSchema.safeParse({
     betId: formData.get("betId"),
+    name: formData.get("name"),
+    predictionDate: formData.get("predictionDate"),
     src: formData.get("src"),
   })
 
   if (!parsed.success) {
     return {
       status: "error",
-      message: "No pude guardar ese avatar.",
+      message: "No pude guardar los cambios de la apuesta.",
       fieldErrors: parsed.error.flatten().fieldErrors,
     }
   }
 
-  const updated = updatePredictionAvatar(
-    parsed.data.betId,
-    parsed.data.src || null
-  )
+  if (!isSupportedPredictionDate(parsed.data.predictionDate)) {
+    return {
+      status: "error",
+      message: "La fecha elegida no entra en el calendario del prode.",
+      fieldErrors: {
+        predictionDate: ["Usa una fecha entre mayo y junio de 2026."],
+      },
+    }
+  }
+
+  const updated = updatePrediction({
+    id: parsed.data.betId,
+    name: parsed.data.name,
+    predictionDate: parsed.data.predictionDate,
+    avatarSrc: parsed.data.src || null,
+  })
 
   if (!updated) {
     return {
@@ -186,8 +216,43 @@ export async function updateAvatarAction(
 
   return {
     status: "success",
-    message: parsed.data.src
-      ? "Avatar actualizado."
-      : "Avatar limpiado. Se vuelve a mostrar la inicial.",
+    message: "Apuesta actualizada.",
+  }
+}
+
+export async function deletePredictionAction(
+  _previousState: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  await requireAdminSession()
+
+  const parsed = predictionDeleteSchema.safeParse({
+    betId: formData.get("betId"),
+  })
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "No pude eliminar esa apuesta.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    }
+  }
+
+  const deleted = deletePrediction(parsed.data.betId)
+
+  if (!deleted) {
+    return {
+      status: "error",
+      message: "La apuesta que intentas eliminar ya no existe.",
+    }
+  }
+
+  revalidatePath("/")
+  revalidatePath("/admin")
+  refresh()
+
+  return {
+    status: "success",
+    message: `Elimine la apuesta de ${deleted.name}.`,
   }
 }
