@@ -1,24 +1,25 @@
-import Image from "next/image"
-import Link from "next/link"
+import Image from "next/image";
+import Link from "next/link";
 import {
   ArrowRightLeftIcon,
   CalendarDaysIcon,
   GemIcon,
   HeartPulseIcon,
+  MessageSquareWarning,
   PartyPopperIcon,
-} from "lucide-react"
+} from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from "@/components/ui/card";
 import {
   Empty,
   EmptyContent,
@@ -26,7 +27,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty"
+} from "@/components/ui/empty";
 import {
   BETTING_MONTHS_LABEL,
   CALENDAR_MONTHS,
@@ -34,17 +35,19 @@ import {
   WEEKDAY_LABELS,
   formatPredictionDate,
   getMonthFirstWeekdayOffset,
-} from "@/lib/constants"
-import { listPredictions, type Prediction } from "@/lib/predictions"
+  getTodayInAppTimeZone,
+} from "@/lib/constants";
+import { listPredictions, type Prediction } from "@/lib/predictions";
+import { cn } from "@/lib/utils";
 
-export const runtime = "nodejs"
-export const dynamic = "force-dynamic"
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 type HomePageProps = {
   searchParams: Promise<{
-    apuesta?: string
-  }>
-}
+    apuesta?: string;
+  }>;
+};
 
 const HERO_PHOTOS = [
   {
@@ -71,7 +74,7 @@ const HERO_PHOTOS = [
     sizes: "(min-width: 1024px) 128px, (min-width: 640px) 112px, 96px",
     src: "/Julio5.png",
   },
-] as const
+] as const;
 
 const JULIO_GALLERY = [
   {
@@ -86,32 +89,79 @@ const JULIO_GALLERY = [
     className: "h-64 sm:h-72",
     src: "/Julio6.png",
   },
-] as const
+] as const;
 
 function groupPredictionsByDay(predictions: Prediction[]) {
-  const grouped = new Map<string, Prediction[]>()
+  const grouped = new Map<string, Prediction[]>();
 
   for (const prediction of predictions) {
-    const current = grouped.get(prediction.predictionDate) ?? []
-    current.push(prediction)
-    grouped.set(prediction.predictionDate, current)
+    const current = grouped.get(prediction.predictionDate) ?? [];
+    current.push(prediction);
+    grouped.set(prediction.predictionDate, current);
   }
 
-  return grouped
+  return grouped;
+}
+
+type PredictionDayState = "past" | "today" | "future";
+
+function getPredictionDayState(
+  dayIso: string,
+  todayIso: string,
+): PredictionDayState {
+  if (dayIso < todayIso) {
+    return "past";
+  }
+
+  if (dayIso > todayIso) {
+    return "future";
+  }
+
+  return "today";
+}
+
+function getPredictionStatusBadge(predictionDate: string, todayIso: string) {
+  const state = getPredictionDayState(predictionDate, todayIso);
+
+  switch (state) {
+    case "past":
+      return {
+        className:
+          "border-destructive/20 bg-destructive/10 text-destructive shadow-none",
+        label: "Descalificado",
+        variant: "destructive" as const,
+      };
+    case "today":
+      return {
+        className:
+          "border border-amber-300/70 bg-amber-100 text-amber-950 shadow-none",
+        label: "Hoy es tu dia",
+        variant: "secondary" as const,
+      };
+    case "future":
+      return {
+        className:
+          "border border-emerald-300/70 bg-emerald-50 text-emerald-900 shadow-none",
+        label: "En juego",
+        variant: "outline" as const,
+      };
+  }
 }
 
 function MonthCalendar({
   month,
   predictionsByDay,
+  todayIso,
 }: {
-  month: CalendarMonth
-  predictionsByDay: Map<string, Prediction[]>
+  month: CalendarMonth;
+  predictionsByDay: Map<string, Prediction[]>;
+  todayIso: string;
 }) {
-  const displayOnlyLastWeek = month.key === "2026-05"
-  const visibleDays = displayOnlyLastWeek ? month.days.slice(-7) : month.days
+  const displayOnlyLastWeek = month.key === "2026-05";
+  const visibleDays = displayOnlyLastWeek ? month.days.slice(-7) : month.days;
   const leadingSlots = displayOnlyLastWeek
     ? 0
-    : getMonthFirstWeekdayOffset(month.year, month.monthIndex)
+    : getMonthFirstWeekdayOffset(month.year, month.monthIndex);
 
   return (
     <div className="flex min-w-[760px] flex-col gap-2">
@@ -137,20 +187,56 @@ function MonthCalendar({
           />
         ))}
         {visibleDays.map((day) => {
-          const entries = predictionsByDay.get(day.iso) ?? []
+          const entries = predictionsByDay.get(day.iso) ?? [];
+          const dayState = getPredictionDayState(day.iso, todayIso);
 
           return (
             <Card
               key={day.iso}
               size="sm"
-              className="min-h-32 gap-3 border border-border/70 bg-background/90 py-3"
+              className={cn(
+                "min-h-32 gap-3 border py-3 transition-colors",
+                dayState === "past" &&
+                  "border-border/50 bg-muted/45 text-muted-foreground opacity-65 shadow-none",
+                dayState === "today" &&
+                  "border-amber-300/70 bg-amber-50/85 shadow-lg shadow-amber-950/5",
+                dayState === "future" && "border-border/70 bg-background/90",
+              )}
             >
               <CardHeader className="gap-2 px-3">
                 <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-sm">{day.day}</CardTitle>
-                  {entries.length ? (
-                    <Badge variant="secondary">{entries.length} voto(s)</Badge>
-                  ) : null}
+                  <CardTitle
+                    className={cn(
+                      "text-sm",
+                      dayState === "past" && "text-muted-foreground",
+                      dayState === "today" && "text-amber-950",
+                    )}
+                  >
+                    {day.day}
+                  </CardTitle>
+                  <div className="flex items-center gap-1.5">
+                    {dayState === "today" ? (
+                      <Badge
+                        variant="secondary"
+                        className="border border-amber-300/70 bg-amber-100 text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-950"
+                      >
+                        Hoy
+                      </Badge>
+                    ) : null}
+                    {entries.length ? (
+                      <Badge
+                        variant={dayState === "past" ? "outline" : "secondary"}
+                        className={cn(
+                          dayState === "past" &&
+                            "border-border/60 bg-background/55 text-muted-foreground",
+                          dayState === "today" &&
+                            "border-amber-300/70 bg-amber-200/75 text-amber-950",
+                        )}
+                      >
+                        {entries.length} voto(s)
+                      </Badge>
+                    ) : null}
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="px-3">
@@ -163,6 +249,11 @@ function MonthCalendar({
                       >
                         <Avatar
                           size="sm"
+                          className={cn(
+                            dayState === "past" && "opacity-60",
+                            dayState === "today" &&
+                              "ring-1 ring-amber-300/60 ring-offset-1 ring-offset-amber-50",
+                          )}
                           title={`${prediction.name} - ${formatPredictionDate(prediction.predictionDate)}`}
                         >
                           {prediction.avatarSrc ? (
@@ -173,25 +264,33 @@ function MonthCalendar({
                           ) : null}
                           <AvatarFallback>{prediction.initial}</AvatarFallback>
                         </Avatar>
-                        <span>{prediction.name}</span>
+                        <span
+                          className={cn(
+                            "text-sm",
+                            dayState === "past" && "text-muted-foreground",
+                          )}
+                        >
+                          {prediction.name}
+                        </span>
                       </div>
                     ))}
                   </div>
                 ) : null}
               </CardContent>
             </Card>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }
 
 export default async function Home({ searchParams }: HomePageProps) {
-  const predictions = listPredictions()
-  const query = await searchParams
-  const predictionsByDay = groupPredictionsByDay(predictions)
-  const latestPredictions = [...predictions].slice(0, 8)
+  const predictions = listPredictions();
+  const query = await searchParams;
+  const todayIso = getTodayInAppTimeZone();
+  const predictionsByDay = groupPredictionsByDay(predictions);
+  const latestPredictions = [...predictions].slice(0, 8);
 
   return (
     <div className="min-h-screen">
@@ -257,14 +356,17 @@ export default async function Home({ searchParams }: HomePageProps) {
                 Calendario del prode
               </CardTitle>
               <CardDescription className="text-base leading-relaxed">
-                Acá podemos ver las apuestas de la familia, veras el icono y nombre de cada persona
-                en el día que han pronosticado la expulsión de la piedra.
+                Acá podemos ver las apuestas de la familia, veras el icono y
+                nombre de cada persona en el día que han pronosticado la
+                expulsión de la piedra.
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
               <div className="animate-pulse mb-3 flex items-center gap-2 rounded-full border border-border/70 bg-secondary/55 px-3 py-2 text-xs font-medium text-secondary-foreground sm:hidden">
                 <ArrowRightLeftIcon className="size-3.5 shrink-0" />
-                <span>Desliza el calendario hacia los lados para verlo completo.</span>
+                <span>
+                  Desliza el calendario hacia los lados para verlo completo.
+                </span>
               </div>
               <div className="calendar-scroll overflow-x-auto pb-2">
                 <div className="flex flex-col gap-6">
@@ -273,6 +375,7 @@ export default async function Home({ searchParams }: HomePageProps) {
                       key={month.key}
                       month={month}
                       predictionsByDay={predictionsByDay}
+                      todayIso={todayIso}
                     />
                   ))}
                 </div>
@@ -314,31 +417,68 @@ export default async function Home({ searchParams }: HomePageProps) {
             <CardContent>
               {latestPredictions.length ? (
                 <div className="flex flex-col gap-3">
-                  {latestPredictions.map((prediction) => (
-                    <div
-                      key={prediction.id}
-                      className="flex items-center gap-3 rounded-xl border border-border/70 bg-background/90 px-3 py-3"
-                    >
-                      <Avatar title={prediction.name}>
-                        {prediction.avatarSrc ? (
-                          <AvatarImage
-                            src={prediction.avatarSrc}
-                            alt={prediction.name}
-                          />
-                        ) : null}
-                        <AvatarFallback>{prediction.initial}</AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">
-                          {prediction.name}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {formatPredictionDate(prediction.predictionDate)}
-                        </p>
+                  {latestPredictions.map((prediction) => {
+                    const predictionState = getPredictionDayState(
+                      prediction.predictionDate,
+                      todayIso,
+                    );
+                    const statusBadge = getPredictionStatusBadge(
+                      prediction.predictionDate,
+                      todayIso,
+                    );
+
+                    return (
+                      <div
+                        key={prediction.id}
+                        className={cn(
+                          "flex items-center gap-3 rounded-xl border px-3 py-3 transition-colors",
+                          predictionState === "past" &&
+                            "border-border/60 bg-muted/40",
+                          predictionState === "today" &&
+                            "border-amber-300/70 bg-amber-50/75",
+                          predictionState === "future" &&
+                            "border-border/70 bg-background/90",
+                        )}
+                      >
+                        <Avatar
+                          title={prediction.name}
+                          className={cn(
+                            predictionState === "past" && "opacity-60",
+                            predictionState === "today" &&
+                              "ring-1 ring-amber-300/60 ring-offset-1 ring-offset-amber-50",
+                          )}
+                        >
+                          {prediction.avatarSrc ? (
+                            <AvatarImage
+                              src={prediction.avatarSrc}
+                              alt={prediction.name}
+                            />
+                          ) : null}
+                          <AvatarFallback>{prediction.initial}</AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className={cn(
+                              "truncate font-medium",
+                              predictionState === "past" &&
+                                "text-muted-foreground",
+                            )}
+                          >
+                            {prediction.name}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {formatPredictionDate(prediction.predictionDate)}
+                          </p>
+                        </div>
+                        <Badge
+                          variant={statusBadge.variant}
+                          className={statusBadge.className}
+                        >
+                          {statusBadge.label}
+                        </Badge>
                       </div>
-                      <Badge variant="outline">Confirmado</Badge>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <Empty className="border border-dashed border-border/70 bg-background/70">
@@ -377,7 +517,7 @@ export default async function Home({ searchParams }: HomePageProps) {
                 <HeartPulseIcon className="mt-0.5" />
                 <p>
                   El objetivo es adivinar el dia exacto en que Julio expulsa la
-                  piedra. Solo se juega dentro de mayo y junio de 2026.
+                  piedra.
                 </p>
               </div>
               <div className="flex items-start gap-3 rounded-xl border border-border/70 bg-background/90 px-3 py-3">
@@ -386,12 +526,29 @@ export default async function Home({ searchParams }: HomePageProps) {
               </div>
               <div className="flex items-start gap-3 rounded-xl border border-border/70 bg-background/90 px-3 py-3">
                 <GemIcon className="mt-0.5" />
-                <p>Si se quiere se puede apostar $1000 tambien como simbolico.</p>
+                <p>Solo se juega dentro de mayo y junio de 2026.</p>
+              </div>
+              <div className="flex items-start gap-3 rounded-xl border border-border/70 bg-background/90 px-3 py-3">
+                <MessageSquareWarning className="mt-0.5" />
+                <p>
+                  Si nos enteramos que Julio saboteó el juego para ganar lo
+                  linchamos en la plaza Sandro.
+                </p>
               </div>
             </CardContent>
           </Card>
         </section>
+        <p className="text-end text-xs text-muted-foreground">
+          Creado por{" "}
+          <a
+            className="underline"
+            href="https://pablocoronel.dev"
+            rel="noopener noreferrer"
+          >
+            Pablo Coronel
+          </a>
+        </p>
       </main>
     </div>
-  )
+  );
 }
